@@ -1,4 +1,4 @@
-# ALGO // SCOPE
+# ALGO VISION
 
 A browser-based visualizer for data structures & algorithms — sorting, trees, graphs, pointer-based patterns, and classic algorithmic paradigms — rendered as live, step-by-step animations with a trace log, stats, and short explanatory notes for each algorithm.
 
@@ -10,7 +10,7 @@ No build step, no framework. Open the HTML file and it runs. An optional tiny No
 
 | File | Purpose |
 |---|---|
-| `algo-scope-unified.html` | The visualizer itself. Single self-contained file — HTML, CSS, and JS. |
+| `index.html` | The visualizer itself. Single self-contained file — HTML, CSS, and JS. |
 | `server.js` | Optional Express server that caches algorithm descriptions in memory. |
 | `descriptions.json` | The short (4–5 line) description text for each algorithm, read by `server.js`. |
 | `package.json` | Dependencies for the server (just `express`). |
@@ -21,7 +21,7 @@ No build step, no framework. Open the HTML file and it runs. An optional tiny No
 
 **Just the visualizer, no server:**
 
-Open `algo-scope-unified.html` in any modern browser. Everything works — the description panel falls back to a bundled copy of the same text when it can't reach the caching server.
+Open `index.html` in any modern browser. Everything works — the description panel falls back to a bundled copy of the same text when it can't reach the caching server.
 
 **With the description cache server:**
 
@@ -30,7 +30,7 @@ npm install
 node server.js
 ```
 
-Then open `algo-scope-unified.html`. The app calls `http://localhost:4000/api/description/:id` and the notes panel will show `Served from server cache` (with an age in seconds) once an algorithm has been requested more than once.
+Then open `index.html`. The app calls `http://localhost:4000/api/description/:id` and the notes panel will show `Served from server cache` (with an age in seconds) once an algorithm has been requested more than once.
 
 ---
 
