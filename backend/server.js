@@ -13,7 +13,7 @@ const express = require('express');
 const descriptions = require('./descriptions.json');
 
 const app = express();
-const PORT = 4000;
+const PORT = process.env.PORT || 4000;
 
 // Very small in-memory cache: { [id]: { description, cachedAt } }
 // In a real app you'd swap the "source" step (currently just reading
