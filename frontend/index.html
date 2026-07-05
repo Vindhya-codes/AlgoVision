@@ -1,39 +1,1166 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>AlgoVision - Code Visualizer</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8" />
+<title>ALGO VISION — Unified Visualizer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#0a0f0c; --panel:#10160f; --panel-2:#0d120e; --grid:rgba(110,231,183,0.06);
+    --text:#d7f5e3; --text-dim:#6f9c85; --compare:#f5c97b; --swap:#ff6f59;
+    --sorted:#6ee7b7; --pivot:#7dd3fc; --border:#1c2620;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 28px,
+      var(--bg);
+    color:var(--text); font-family:'IBM Plex Mono', monospace; padding:28px; min-height:100vh;
+  }
+  .scope{ max-width:1180px; margin:0 auto; }
+  header{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:18px; }
+  .eyebrow{ font-size:11px; letter-spacing:0.18em; color:var(--text-dim); text-transform:uppercase; }
+  h1{ margin:4px 0 0; font-size:24px; font-weight:700; letter-spacing:0.02em; text-shadow:0 0 12px rgba(110,231,183,0.35); }
+  .status{ text-align:right; font-size:11px; color:var(--text-dim); line-height:1.6; }
+  .dot{ display:inline-block; width:7px;height:7px;border-radius:50%; background:var(--sorted); box-shadow:0 0 6px var(--sorted); margin-right:6px; }
+
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:16px; margin-bottom:16px; }
+  .controls{ display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:5px; font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em; min-width:130px; }
+  select, input[type=range], input[type=number]{ accent-color:var(--sorted); }
+  select, input[type=number]{
+    background:var(--panel-2); color:var(--text); border:1px solid var(--border);
+    padding:6px 8px; font-family:inherit; font-size:12px; border-radius:3px;
+  }
+  button{
+    font-family:inherit; background:var(--panel-2); color:var(--sorted); border:1px solid var(--sorted);
+    padding:7px 14px; font-size:12px; letter-spacing:0.06em; text-transform:uppercase; border-radius:3px; cursor:pointer; transition:all .15s ease;
+  }
+  button:hover{ background:rgba(110,231,183,0.12); }
+  button:disabled{ opacity:0.35; cursor:not-allowed; }
+  button.alt{ color:var(--compare); border-color:var(--compare); }
+  button.warn{ color:var(--swap); border-color:var(--swap); }
+
+  .main-grid{ display:grid; grid-template-columns:1fr 300px; gap:16px; }
+  @media (max-width:860px){ .main-grid{ grid-template-columns:1fr; } }
+
+  #stage{ position:relative; min-height:280px; display:flex; align-items:flex-end; }
+  .bars-stage{ width:100%; display:flex; align-items:flex-end; gap:3px; height:260px; }
+  .bar{ flex:1; background:var(--text-dim); border-radius:2px 2px 0 0; transition:height .12s ease, background-color .12s ease; }
+  .bar.compare{ background:var(--compare); box-shadow:0 0 10px rgba(245,201,123,0.5); }
+  .bar.swap{ background:var(--swap); box-shadow:0 0 10px rgba(255,111,89,0.5); }
+  .bar.sorted{ background:var(--sorted); }
+  .bar.pivot{ background:var(--pivot); box-shadow:0 0 10px rgba(125,211,252,0.5); }
+
+  .pointer-wrap{ width:100%; display:flex; flex-direction:column; gap:6px; }
+  .markers-row{ width:100%; display:flex; gap:3px; height:20px; }
+  .marker{ flex:1; text-align:center; font-size:14px; color:var(--pivot); font-weight:700; }
+
+  svg.graph-svg{ width:100%; height:380px; display:block; }
+  .edge{ stroke:#213228; stroke-width:2.5; transition:stroke .15s ease, stroke-width .15s ease; }
+  .edge.active{ stroke:var(--compare); stroke-width:3.5; }
+  .edge.used{ stroke:var(--sorted); stroke-width:3; }
+  .edge.ghost{ stroke:#151d18; stroke-dasharray:4 4; }
+  .node circle{ fill:var(--panel-2); stroke:var(--text-dim); stroke-width:2; transition:all .15s ease; }
+  .node text{ fill:var(--text); font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .node.frontier circle{ stroke:var(--compare); fill:rgba(245,201,123,0.12); }
+  .node.current circle{ stroke:var(--pivot); fill:rgba(125,211,252,0.18); stroke-width:3; }
+  .node.visited circle{ stroke:var(--sorted); fill:rgba(110,231,183,0.14); }
+  .node.ghost circle{ stroke:#243128; fill:transparent; }
+  .node.ghost text{ fill:#3c5347; }
+  .node.found circle{ stroke:var(--pivot); fill:rgba(125,211,252,0.3); stroke-width:3.5; }
+
+  .dp-stage{ width:100%; display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start; }
+  .dp-cell{ width:64px; }
+  .dp-idx{ font-size:10px; color:var(--text-dim); text-align:center; margin-bottom:4px; }
+  .dp-box{
+    height:56px; border:1px solid var(--border); border-radius:4px; background:var(--panel-2);
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:600; color:var(--text-dim);
+    transition:all .15s ease;
+  }
+  .dp-box.current{ border-color:var(--pivot); color:var(--pivot); box-shadow:0 0 10px rgba(125,211,252,0.35); }
+  .dp-box.ref{ border-color:var(--compare); color:var(--compare); }
+  .dp-box.done{ border-color:var(--sorted); color:var(--sorted); }
+
+  .board-stage{ display:grid; gap:4px; margin:0 auto; }
+  .board-cell{
+    aspect-ratio:1; border:1px solid var(--border); border-radius:3px; background:var(--panel-2);
+    display:flex; align-items:center; justify-content:center; font-size:18px; transition:all .15s ease; color:var(--text-dim);
+  }
+  .board-cell.trying{ border-color:var(--compare); background:rgba(245,201,123,0.12); }
+  .board-cell.conflict{ border-color:var(--swap); background:rgba(255,111,89,0.18); }
+  .board-cell.queen{ border-color:var(--sorted); background:rgba(110,231,183,0.14); color:var(--sorted); }
+
+  .legend{ display:flex; gap:16px; font-size:10.5px; color:var(--text-dim); margin-top:10px; flex-wrap:wrap; }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .sw{ width:9px; height:9px; border-radius:2px; display:inline-block; }
+  .ring{ width:9px; height:9px; border-radius:50%; display:inline-block; border:2px solid; background:transparent; }
+
+  .side-card{ background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:14px; margin-bottom:16px; }
+  .side-card h3{ margin:0 0 8px; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-dim); }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; min-height:26px; }
+  .chip{ background:var(--panel-2); border:1px solid var(--compare); color:var(--compare); font-size:12px; padding:3px 9px; border-radius:12px; }
+
+  .note-title{ font-size:14px; font-weight:600; margin-bottom:6px; color:var(--pivot); }
+  .note-body{ font-size:12px; line-height:1.65; color:var(--text-dim); white-space:pre-line; }
+  .note-source{ font-size:10px; color:var(--text-dim); opacity:0.65; margin-top:10px; }
+
+  .lower{ display:grid; grid-template-columns:1fr 260px; gap:16px; }
+  @media (max-width:860px){ .lower{ grid-template-columns:1fr; } }
+  .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .stat{ background:var(--panel-2); border:1px solid var(--border); border-radius:3px; padding:10px 12px; }
+  .stat .label{ font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em; }
+  .stat .value{ font-size:20px; font-weight:600; margin-top:2px; }
+  .complexity{ margin-top:10px; font-size:11px; color:var(--text-dim); display:flex; gap:16px; flex-wrap:wrap; }
+  .complexity b{ color:var(--text); }
+
+  .log{ background:var(--panel-2); border:1px solid var(--border); border-radius:3px; padding:10px 12px; font-size:11.5px; line-height:1.7; height:190px; overflow-y:auto; color:var(--text-dim); }
+  .log .op-compare{ color:var(--compare); }
+  .log .op-swap{ color:var(--sorted); }
+  .log .op-done{ color:var(--pivot); }
+  .log::-webkit-scrollbar, .note-body::-webkit-scrollbar{ width:6px; }
+  .log::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+</style>
 </head>
 <body>
+
+<div class="scope">
   <header>
-    <h1>AlgoVision</h1>
-    <p>Visualize Your Code & Data Structures</p>
+    <div>
+      <div class="eyebrow">Data Structures &amp; Algorithms — Live Trace</div>
+      <h1>ALGO VISION</h1>
+    </div>
+    <div class="status"><span class="dot"></span><span id="signalTag">SIGNAL: SORTING</span></div>
   </header>
 
-  <main>
-    <section id="controls">
-      <label for="codeInput">Enter Your Code:</label><br>
-      <textarea id="codeInput" placeholder="Write your code here..." rows="8" cols="60"></textarea><br>
-      
-      <label for="dsSelect">Choose Data Structure:</label>
-      <select id="dsSelect">
-        <option value="array">Array</option>
-        <option value="linkedlist">Linked List</option>
-        <option value="stack">Stack</option>
-        <option value="queue">Queue</option>
-        <option value="tree">Tree</option>
-        <option value="graph">Graph</option>
-      </select>
-      
-      <button id="visualizeBtn">Visualize</button>
-    </section>
+  <div class="panel controls">
+    <div class="field">
+      Category
+      <select id="categorySelect"></select>
+    </div>
+    <div class="field">
+      Algorithm
+      <select id="algoSelect"></select>
+    </div>
+    <div class="field" id="paramArea" style="flex-direction:row; gap:14px;"></div>
+    <div class="field">
+      Speed <span id="speedVal">Medium</span>
+      <input type="range" id="speedRange" min="1" max="100" value="60">
+    </div>
+    <div class="field" style="flex-direction:row; gap:8px;">
+      <button id="startBtn" class="alt">Run</button>
+      <button id="pauseBtn" class="warn" disabled>Pause</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
 
-    <section id="visualization">
-      <!-- Visualization will appear here -->
-    </section>
-  </main>
+  <div class="main-grid">
+    <div class="panel">
+      <div id="stage"></div>
+      <div class="legend" id="legendArea"></div>
+    </div>
 
-  <script src="script.js"></script>
+    <div>
+      <div class="side-card">
+        <h3 id="sideCardLabel">Details</h3>
+        <div class="chips" id="sideChips"></div>
+      </div>
+      <div class="side-card">
+        <h3>Algorithm Notes</h3>
+        <div class="note-title" id="noteTitle">—</div>
+        <div class="note-body" id="noteBody">Loading…</div>
+        <div class="note-source" id="noteSource"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="panel">
+      <div class="stats">
+        <div class="stat"><div class="label" id="statLabelA">Comparisons</div><div class="value" id="statValA">0</div></div>
+        <div class="stat"><div class="label" id="statLabelB">Swaps</div><div class="value" id="statValB">0</div></div>
+        <div class="stat"><div class="label">Elapsed</div><div class="value" id="timeVal">0.0s</div></div>
+      </div>
+      <div class="complexity" id="complexityNote"></div>
+    </div>
+    <div class="panel">
+      <div class="eyebrow" style="margin-bottom:8px;">Trace Log</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================== DATA / CONFIG ============================== */
+
+const CATEGORIES = [
+  { id:'sorting',      label:'Sorting',                              algos:['bubble','selection','insertion','merge','quick'] },
+  { id:'trees_graphs', label:'Trees & Graphs',                       algos:['bfs','dfs','bst'] },
+  { id:'linear',       label:'Linear & Pointer-Based Patterns',      algos:['twoPointers','slidingWindow'] },
+  { id:'advanced',     label:'Advanced Algorithmic Paradigms',       algos:['fibDP','nQueens'] },
+];
+
+const ALGO_LABEL = {
+  bubble:'Bubble Sort', selection:'Selection Sort', insertion:'Insertion Sort', merge:'Merge Sort', quick:'Quick Sort',
+  bfs:'Breadth-First Search', dfs:'Depth-First Search', bst:'Binary Search Tree — Insert & Search',
+  twoPointers:'Two Pointers — Pair With Target Sum', slidingWindow:'Sliding Window — Max Subarray Sum',
+  fibDP:'Dynamic Programming — Fibonacci', nQueens:'Backtracking — N-Queens',
+};
+
+const COMPLEXITY = {
+  bubble:{best:'O(n)',avg:'O(n\u00b2)',worst:'O(n\u00b2)',space:'O(1)'},
+  selection:{best:'O(n\u00b2)',avg:'O(n\u00b2)',worst:'O(n\u00b2)',space:'O(1)'},
+  insertion:{best:'O(n)',avg:'O(n\u00b2)',worst:'O(n\u00b2)',space:'O(1)'},
+  merge:{best:'O(n log n)',avg:'O(n log n)',worst:'O(n log n)',space:'O(n)'},
+  quick:{best:'O(n log n)',avg:'O(n log n)',worst:'O(n\u00b2)',space:'O(log n)'},
+  bfs:{best:'O(V+E)',avg:'O(V+E)',worst:'O(V+E)',space:'O(V)'},
+  dfs:{best:'O(V+E)',avg:'O(V+E)',worst:'O(V+E)',space:'O(V)'},
+  bst:{best:'O(log n)',avg:'O(log n)',worst:'O(n)',space:'O(n)'},
+  twoPointers:{best:'O(n)',avg:'O(n)',worst:'O(n)',space:'O(1)'},
+  slidingWindow:{best:'O(n)',avg:'O(n)',worst:'O(n)',space:'O(1)'},
+  fibDP:{best:'O(n)',avg:'O(n)',worst:'O(n)',space:'O(n)'},
+  nQueens:{best:'O(N!)',avg:'O(N!)',worst:'O(N!)',space:'O(N)'},
+};
+
+// Fallback notes (used if the local caching server isn't running).
+// Server-side version lives in server.js / descriptions.json, cached in memory.
+const FALLBACK_NOTES = {
+  bubble:"Repeatedly steps through the array, comparing adjacent pairs.\nSwaps them if they're in the wrong order.\nEach pass bubbles the largest remaining value to the end.\nSimple to write, but slow on large inputs.\nMainly used for teaching, not production sorting.",
+  selection:"Splits the array into a sorted and unsorted region.\nEach pass finds the minimum in the unsorted region.\nThat minimum is swapped into place at the front.\nMakes far fewer swaps than bubble sort.\nStill O(n\u00b2) comparisons regardless of input order.",
+  insertion:"Builds the sorted array one element at a time.\nEach new element is shifted left until it's in place.\nVery fast on nearly-sorted or small inputs.\nWorks in-place and is stable.\nOften used as the base case inside faster hybrid sorts.",
+  merge:"Splits the array in half recursively until pieces are size 1.\nMerges pairs back together in sorted order.\nGuarantees O(n log n) regardless of input order.\nNeeds extra memory to hold the merged pieces.\nStable and predictable, popular for linked lists.",
+  quick:"Picks a pivot and partitions elements around it.\nSmaller values go left, larger values go right.\nRecurses on each side until sorted.\nVery fast in practice due to good cache behavior.\nWorst case degrades to O(n\u00b2) on unlucky pivots.",
+  bfs:"Explores a graph level by level from a start node.\nUses a queue to visit the closest nodes first.\nGuarantees the shortest path in unweighted graphs.\nVisits every reachable node exactly once.\nCommon in shortest-path and network broadcast problems.",
+  dfs:"Explores a graph by diving as deep as possible first.\nUses a stack (or recursion) instead of a queue.\nBacktracks once it hits a dead end.\nUseful for cycle detection and topological sorting.\nUses less memory than BFS on wide graphs.",
+  bst:"Keeps values ordered: left child smaller, right child larger.\nInsertion walks down comparing until it finds an empty slot.\nSearch follows the same comparison path.\nBalanced trees give O(log n) operations.\nAn unlucky insert order can degrade it toward a list.",
+  twoPointers:"Uses two indices moving toward each other in a sorted array.\nCompares the pair's sum against a target value.\nMoves the low pointer up or the high pointer down.\nAvoids nested loops, so it runs in linear time.\nCommon for pair-sum, palindrome, and partition problems.",
+  slidingWindow:"Tracks a fixed-size window of elements as it slides.\nUpdates the running sum by removing and adding one element.\nAvoids recomputing the whole sum each step.\nTurns an O(n\u00b7k) brute force into O(n).\nUseful for subarray, substring, and rate-limiting problems.",
+  fibDP:"Builds up a solution from small subproblems.\nStores each computed value so it's never recomputed.\nEach Fibonacci number reuses the two before it.\nTurns exponential recursion into linear time.\nThe core idea behind most dynamic programming.",
+  nQueens:"Places queens one row at a time on the board.\nChecks each column for column and diagonal conflicts.\nIf no safe column exists, it backtracks a row.\nExplores only promising placements, not all N^N options.\nA classic example of the backtracking paradigm.",
+};
+
+const INSERT_SEQUENCE = [50,30,70,20,40,60,80,10,25,45];
+
+/* ============================== DOM refs ============================== */
+const categorySelect = document.getElementById('categorySelect');
+const algoSelect = document.getElementById('algoSelect');
+const paramArea = document.getElementById('paramArea');
+const speedRange = document.getElementById('speedRange');
+const speedVal = document.getElementById('speedVal');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const stage = document.getElementById('stage');
+const legendArea = document.getElementById('legendArea');
+const sideCardLabel = document.getElementById('sideCardLabel');
+const sideChips = document.getElementById('sideChips');
+const noteTitle = document.getElementById('noteTitle');
+const noteBody = document.getElementById('noteBody');
+const noteSource = document.getElementById('noteSource');
+const statLabelA = document.getElementById('statLabelA');
+const statLabelB = document.getElementById('statLabelB');
+const statValA = document.getElementById('statValA');
+const statValB = document.getElementById('statValB');
+const timeVal = document.getElementById('timeVal');
+const complexityNote = document.getElementById('complexityNote');
+const logEl = document.getElementById('log');
+const signalTag = document.getElementById('signalTag');
+
+/* ============================== Shared state / helpers ============================== */
+let running = false, paused = false, startTime = 0, timerHandle = null;
+let valA = 0, valB = 0;
+let currentAlgo = 'bubble';
+
+function sleep(ms){ return new Promise(res => setTimeout(res, ms)); }
+async function waitIfPaused(){ while (paused) await sleep(80); }
+function speedDelay(){ const s = parseInt(speedRange.value,10); return Math.max(15, 560 - s*5); }
+
+function log(msg, cls){
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function clearLog(){ logEl.innerHTML = ''; }
+
+function setStatLabels(a,b){ statLabelA.textContent = a; statLabelB.textContent = b; }
+function bumpA(n=1){ valA += n; statValA.textContent = valA; }
+function bumpB(n=1){ valB += n; statValB.textContent = valB; }
+function resetStats(){ valA=0; valB=0; statValA.textContent=0; statValB.textContent=0; timeVal.textContent='0.0s'; }
+
+function startTimer(){
+  startTime = performance.now();
+  timerHandle = setInterval(() => { timeVal.textContent = ((performance.now()-startTime)/1000).toFixed(1)+'s'; }, 100);
+}
+function stopTimer(){ clearInterval(timerHandle); }
+
+function renderChips(container, items){
+  container.innerHTML = '';
+  items.forEach(text => {
+    const c = document.createElement('span');
+    c.className = 'chip';
+    c.textContent = text;
+    container.appendChild(c);
+  });
+}
+
+function setLegend(items){
+  legendArea.innerHTML = '';
+  items.forEach(it => {
+    const span = document.createElement('span');
+    const dot = document.createElement('i');
+    dot.className = it.shape === 'ring' ? 'ring' : 'sw';
+    if (it.shape === 'ring') dot.style.borderColor = it.color; else dot.style.background = it.color;
+    span.appendChild(dot);
+    span.appendChild(document.createTextNode(it.text));
+    legendArea.appendChild(span);
+  });
+}
+
+function updateComplexityNote(id){
+  const c = COMPLEXITY[id];
+  complexityNote.innerHTML =
+    `<span><b>${ALGO_LABEL[id]}</b></span>` +
+    `<span>Best: <b>${c.best}</b></span>` +
+    `<span>Avg: <b>${c.avg}</b></span>` +
+    `<span>Worst: <b>${c.worst}</b></span>` +
+    `<span>Space: <b>${c.space}</b></span>`;
+}
+
+/* ============================== Server-cached description fetch ============================== */
+// Tries a local Node/Express cache server first (see server.js).
+// Falls back to the bundled static notes if the server isn't running.
+const CACHE_SERVER = 'http://localhost:4000';
+
+async function loadNote(id){
+  noteTitle.textContent = ALGO_LABEL[id];
+  noteBody.textContent = 'Loading…';
+  noteSource.textContent = '';
+  try{
+    const res = await fetch(`${CACHE_SERVER}/api/description/${id}`);
+    if (!res.ok) throw new Error('bad status ' + res.status);
+    const data = await res.json();
+    noteBody.textContent = data.description;
+    noteSource.textContent = data.cached
+      ? `Served from server cache (cached ${data.ageSeconds}s ago)`
+      : 'Freshly cached on the server just now';
+  }catch(err){
+    noteBody.textContent = FALLBACK_NOTES[id];
+    noteSource.textContent = 'Local fallback copy — start server.js for server-side caching';
+  }
+}
+
+/* ============================== Bars helper (sorting + linear) ============================== */
+function buildBars(values){
+  stage.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'bars-stage';
+  stage.appendChild(wrap);
+  const bars = values.map(v => {
+    const el = document.createElement('div');
+    el.className = 'bar';
+    el.style.height = v + '%';
+    wrap.appendChild(el);
+    return el;
+  });
+  return bars;
+}
+function buildBarsWithMarkers(values){
+  stage.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'pointer-wrap';
+  const barsRow = document.createElement('div');
+  barsRow.className = 'bars-stage';
+  const markersRow = document.createElement('div');
+  markersRow.className = 'markers-row';
+  wrap.appendChild(barsRow);
+  wrap.appendChild(markersRow);
+  stage.appendChild(wrap);
+  const bars = values.map(v => {
+    const el = document.createElement('div');
+    el.className = 'bar';
+    el.style.height = v + '%';
+    barsRow.appendChild(el);
+    return el;
+  });
+  const markers = values.map(() => {
+    const m = document.createElement('div');
+    m.className = 'marker';
+    markersRow.appendChild(m);
+    return m;
+  });
+  return { bars, markers };
+}
+
+/* ============================== SORTING MODULE ============================== */
+const Sorting = (() => {
+  let arr = [], bars = [];
+
+  function params(){ return [{ id:'size', label:'Array Size', type:'range', min:8, max:80, def:30 }]; }
+
+  function init(){
+    const n = parseInt(document.getElementById('p_size').value, 10);
+    arr = Array.from({length:n}, () => 5 + Math.floor(Math.random()*95));
+    bars = buildBars(arr);
+    setStatLabels('Comparisons','Swaps');
+    setLegend([
+      {shape:'sw', color:'var(--text-dim)', text:'unsorted'},
+      {shape:'sw', color:'var(--compare)', text:'comparing'},
+      {shape:'sw', color:'var(--swap)', text:'swapping'},
+      {shape:'sw', color:'var(--pivot)', text:'pivot'},
+      {shape:'sw', color:'var(--sorted)', text:'sorted'},
+    ]);
+    renderChips(sideChips, []);
+    sideCardLabel.textContent = 'Array Snapshot';
+    log('// new array generated (' + n + ' elements)');
+  }
+
+  function setClass(i, cls){ bars[i].className = 'bar ' + (cls||''); }
+
+  async function compare(i,j){
+    bumpA();
+    setClass(i,'compare'); setClass(j,'compare');
+    log(`compare  idx[${i}]=${arr[i]}  vs  idx[${j}]=${arr[j]}`, 'op-compare');
+    await sleep(speedDelay()); await waitIfPaused();
+  }
+  async function swap(i,j){
+    bumpB();
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+    bars[i].style.height = arr[i]+'%'; bars[j].style.height = arr[j]+'%';
+    setClass(i,'swap'); setClass(j,'swap');
+    log(`swap     idx[${i}] <-> idx[${j}]`, 'op-swap');
+    await sleep(speedDelay()); await waitIfPaused();
+  }
+  function clear(i,j){ if(bars[i]) setClass(i,''); if(j!==undefined && bars[j]) setClass(j,''); }
+
+  async function bubble(){
+    const n = arr.length;
+    for (let i=0;i<n-1;i++){
+      for (let j=0;j<n-i-1;j++){
+        if (!running) return;
+        await compare(j,j+1);
+        if (arr[j] > arr[j+1]) await swap(j,j+1);
+        clear(j,j+1);
+      }
+      setClass(n-i-1,'sorted');
+    }
+    setClass(0,'sorted');
+  }
+  async function selection(){
+    const n = arr.length;
+    for (let i=0;i<n;i++){
+      let min=i; setClass(min,'pivot');
+      for (let j=i+1;j<n;j++){
+        if (!running) return;
+        await compare(j,min);
+        if (arr[j] < arr[min]){ clear(min); min=j; setClass(min,'pivot'); } else clear(j);
+      }
+      if (min!==i) await swap(i,min);
+      clear(i,min); setClass(i,'sorted');
+    }
+  }
+  async function insertion(){
+    const n = arr.length;
+    setClass(0,'sorted');
+    for (let i=1;i<n;i++){
+      let j=i; setClass(j,'compare'); await sleep(speedDelay());
+      while (j>0 && arr[j-1]>arr[j]){
+        if (!running) return;
+        bumpA();
+        log(`shift    idx[${j-1}]=${arr[j-1]} > idx[${j}]=${arr[j]}`, 'op-compare');
+        await swap(j-1,j); clear(j); j--; setClass(j,'compare');
+      }
+      for (let k=0;k<=i;k++) setClass(k,'sorted');
+    }
+  }
+  async function merge(lo=0, hi=arr.length-1){
+    if (lo>=hi){ if (bars[lo]) setClass(lo,'sorted'); return; }
+    const mid = Math.floor((lo+hi)/2);
+    await merge(lo,mid); await merge(mid+1,hi);
+    if (!running) return;
+    const left = arr.slice(lo,mid+1), right = arr.slice(mid+1,hi+1);
+    let i=0,j=0,k=lo;
+    log(`merge    range[${lo}..${hi}]`, 'op-compare');
+    while (i<left.length && j<right.length){
+      if (!running) return;
+      bumpA();
+      setClass(lo+i,'compare'); setClass(mid+1+j,'compare');
+      await sleep(speedDelay()); await waitIfPaused();
+      if (left[i] <= right[j]){ arr[k]=left[i]; i++; } else { arr[k]=right[j]; j++; bumpB(); }
+      bars[k].style.height = arr[k]+'%'; setClass(k,'swap'); k++;
+    }
+    while (i<left.length){ arr[k]=left[i]; bars[k].style.height=arr[k]+'%'; setClass(k,'swap'); i++; k++; await sleep(speedDelay()/2); }
+    while (j<right.length){ arr[k]=right[j]; bars[k].style.height=arr[k]+'%'; setClass(k,'swap'); j++; k++; await sleep(speedDelay()/2); }
+    for (let x=lo;x<=hi;x++) setClass(x,'sorted');
+  }
+  async function quick(lo=0, hi=arr.length-1){
+    if (lo>=hi){ if (bars[lo]) setClass(lo,'sorted'); return; }
+    if (!running) return;
+    const pivotVal = arr[hi]; setClass(hi,'pivot');
+    log(`pivot    idx[${hi}]=${pivotVal}`, 'op-compare');
+    let i=lo-1;
+    for (let j=lo;j<hi;j++){
+      if (!running) return;
+      await compare(j,hi);
+      if (arr[j] < pivotVal){ i++; await swap(i,j); }
+      clear(j);
+    }
+    await swap(i+1,hi); setClass(i+1,'sorted');
+    const p=i+1;
+    await quick(lo,p-1); await quick(p+1,hi);
+  }
+
+  async function run(){
+    const fn = { bubble, selection, insertion, merge: ()=>merge(0,arr.length-1), quick: ()=>quick(0,arr.length-1) }[currentAlgo];
+    await fn();
+    if (running) bars.forEach(b => b.className='bar sorted');
+  }
+
+  return { params, init, run };
+})();
+
+/* ============================== GRAPH MODULE (BFS/DFS) ============================== */
+const GraphModule = (() => {
+  const NODES = [
+    {id:'A',x:80,y:60},{id:'B',x:220,y:40},{id:'C',x:360,y:70},{id:'D',x:500,y:50},
+    {id:'E',x:580,y:160},{id:'F',x:460,y:190},{id:'G',x:320,y:180},{id:'H',x:180,y:170},
+    {id:'I',x:60,y:220},{id:'J',x:160,y:320},{id:'K',x:320,y:330},{id:'L',x:480,y:320},
+  ];
+  const EDGES = [
+    ['A','B'],['B','C'],['C','D'],['D','E'],['E','F'],['F','G'],['G','H'],['H','A'],
+    ['B','H'],['C','G'],['H','I'],['I','J'],['J','K'],['K','L'],['K','G'],['F','L'],
+  ];
+  const adjacency = {};
+  NODES.forEach(n => adjacency[n.id]=[]);
+  EDGES.forEach(([a,b]) => { adjacency[a].push(b); adjacency[b].push(a); });
+  Object.values(adjacency).forEach(l => l.sort());
+
+  let nodeEls = {}, edgeEls = {};
+
+  function params(){ return [{ id:'start', label:'Start Node', type:'node-select' }]; }
+
+  function build(){
+    stage.innerHTML = '';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','graph-svg');
+    svg.setAttribute('viewBox','0 0 640 420');
+    stage.appendChild(svg);
+    edgeEls = {};
+    EDGES.forEach(([a,b]) => {
+      const na = NODES.find(n=>n.id===a), nb = NODES.find(n=>n.id===b);
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',na.x); line.setAttribute('y1',na.y);
+      line.setAttribute('x2',nb.x); line.setAttribute('y2',nb.y);
+      line.setAttribute('class','edge');
+      svg.appendChild(line);
+      edgeEls[a+'-'+b]=line; edgeEls[b+'-'+a]=line;
+    });
+    nodeEls = {};
+    NODES.forEach(n => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('class','node');
+      const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('cx',n.x); c.setAttribute('cy',n.y); c.setAttribute('r',20);
+      const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x',n.x); t.setAttribute('y',n.y); t.textContent = n.id;
+      g.appendChild(c); g.appendChild(t);
+      svg.appendChild(g);
+      nodeEls[n.id]=g;
+    });
+    return { NODES };
+  }
+
+  function setNode(id,state){ nodeEls[id].className.baseVal = 'node'+(state?' '+state:''); }
+  function setEdge(a,b,state){ const el=edgeEls[a+'-'+b]; if (el) el.setAttribute('class','edge'+(state?' '+state:'')); }
+
+  function init(){
+    build();
+    setStatLabels('Nodes Visited','Edges Used');
+    setLegend([
+      {shape:'ring', color:'var(--text-dim)', text:'unvisited'},
+      {shape:'ring', color:'var(--compare)', text:'in queue/stack'},
+      {shape:'ring', color:'var(--pivot)', text:'current'},
+      {shape:'ring', color:'var(--sorted)', text:'visited'},
+    ]);
+    sideCardLabel.textContent = currentAlgo==='bfs' ? 'Queue (FIFO)' : 'Stack (LIFO)';
+    renderChips(sideChips, []);
+    log('// graph ready — ' + NODES.length + ' nodes');
+  }
+
+  async function bfs(start){
+    const visited = new Set([start]); const queue=[start];
+    renderChips(sideChips, queue);
+    log(`enqueue  ${start}  (start node)`, 'op-compare');
+    while (queue.length){
+      if (!running) return;
+      await waitIfPaused();
+      const node = queue.shift(); renderChips(sideChips, queue);
+      setNode(node,'current'); log(`visit    ${node}`,'op-swap'); bumpA();
+      await sleep(speedDelay());
+      for (const nb of adjacency[node]){
+        if (!running) return;
+        if (!visited.has(nb)){
+          visited.add(nb); queue.push(nb); renderChips(sideChips, queue);
+          setEdge(node,nb,'active'); setNode(nb,'frontier');
+          log(`enqueue  ${nb}  via ${node}-${nb}`, 'op-compare');
+          await sleep(speedDelay()/1.5);
+          setEdge(node,nb,'used'); bumpB();
+        }
+      }
+      setNode(node,'visited');
+    }
+  }
+  async function dfs(start){
+    const visited = new Set();
+    async function visit(node,parent){
+      if (!running) return;
+      await waitIfPaused();
+      visited.add(node); setNode(node,'current');
+      log(`visit    ${node}`,'op-swap'); bumpA();
+      if (parent){ setEdge(parent,node,'used'); bumpB(); }
+      renderChips(sideChips, [...visited]);
+      await sleep(speedDelay());
+      for (const nb of adjacency[node]){
+        if (!running) return;
+        if (!visited.has(nb)){
+          setEdge(node,nb,'active'); setNode(nb,'frontier');
+          log(`descend  ${node} -> ${nb}`, 'op-compare');
+          await sleep(speedDelay()/1.5);
+          await visit(nb,node);
+        }
+      }
+      setNode(node,'visited');
+    }
+    await visit(start,null);
+  }
+
+  async function run(){
+    const startNode = document.getElementById('p_start').value;
+    await ({ bfs, dfs })[currentAlgo](startNode);
+  }
+
+  return { params, init, run, get NODES(){ return NODES; } };
+})();
+
+/* ============================== BST MODULE ============================== */
+const BSTModule = (() => {
+  let nodeEls = {}, edgeEls = {}, flat = [];
+
+  function buildStructure(seq){
+    let root=null;
+    function insertPure(val){
+      if(!root){ root={val,left:null,right:null}; return; }
+      let cur=root;
+      while(true){
+        if (val<cur.val){ if(!cur.left){cur.left={val,left:null,right:null}; return;} cur=cur.left; }
+        else { if(!cur.right){cur.right={val,left:null,right:null}; return;} cur=cur.right; }
+      }
+    }
+    seq.forEach(insertPure);
+    return root;
+  }
+  function assignPositions(root){
+    let counter=0;
+    function inorder(node, depth){
+      if (!node) return;
+      inorder(node.left, depth+1);
+      node.x = 40 + counter*58; counter++;
+      node.y = 50 + depth*72;
+      inorder(node.right, depth+1);
+    }
+    inorder(root,0);
+  }
+  function flatten(root, parent=null, list=[]){
+    if (!root) return list;
+    list.push({ val:root.val, x:root.x, y:root.y, parent: parent?parent.val:null });
+    flatten(root.left, root, list);
+    flatten(root.right, root, list);
+    return list;
+  }
+
+  function params(){ return [{ id:'target', label:'Search Target', type:'number', min:1, max:99, def:60 }]; }
+
+  function init(){
+    stage.innerHTML='';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','graph-svg');
+    svg.setAttribute('viewBox','0 0 620 320');
+    stage.appendChild(svg);
+
+    const root = buildStructure(INSERT_SEQUENCE);
+    assignPositions(root);
+    flat = flatten(root);
+
+    edgeEls = {};
+    flat.forEach(n => {
+      if (n.parent !== null){
+        const parentNode = flat.find(x=>x.val===n.parent);
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1',parentNode.x); line.setAttribute('y1',parentNode.y);
+        line.setAttribute('x2',n.x); line.setAttribute('y2',n.y);
+        line.setAttribute('class','edge ghost');
+        svg.appendChild(line);
+        edgeEls[n.val] = line;
+      }
+    });
+    nodeEls = {};
+    flat.forEach(n => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('class','node ghost');
+      const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('cx',n.x); c.setAttribute('cy',n.y); c.setAttribute('r',18);
+      const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x',n.x); t.setAttribute('y',n.y); t.textContent = n.val;
+      g.appendChild(c); g.appendChild(t);
+      svg.appendChild(g);
+      nodeEls[n.val] = g;
+    });
+
+    setStatLabels('Comparisons','Nodes Inserted');
+    setLegend([
+      {shape:'ring', color:'#243128', text:'not yet inserted'},
+      {shape:'ring', color:'var(--compare)', text:'comparing'},
+      {shape:'ring', color:'var(--sorted)', text:'inserted'},
+      {shape:'ring', color:'var(--pivot)', text:'search match'},
+    ]);
+    sideCardLabel.textContent = 'Insert Sequence';
+    renderChips(sideChips, INSERT_SEQUENCE.map(String));
+    log('// tree layout ready — inserting ' + INSERT_SEQUENCE.length + ' values');
+  }
+
+  function setNode(val, state){ if(nodeEls[val]) nodeEls[val].className.baseVal = 'node'+(state?' '+state:''); }
+  function setEdge(val, state){ if(edgeEls[val]) edgeEls[val].setAttribute('class','edge'+(state?' '+state:'')); }
+
+  async function run(){
+    let liveRoot = null;
+    for (const val of INSERT_SEQUENCE){
+      if (!running) return;
+      if (!liveRoot){
+        liveRoot = { val, left:null, right:null };
+        setNode(val,'visited'); bumpB();
+        log(`insert   ${val}  as root`, 'op-swap');
+        await sleep(speedDelay());
+        continue;
+      }
+      let cur = liveRoot;
+      while (true){
+        if (!running) return;
+        bumpA();
+        setNode(cur.val,'current');
+        log(`compare  ${val}  vs  ${cur.val}`, 'op-compare');
+        await sleep(speedDelay()); await waitIfPaused();
+        setNode(cur.val,'visited');
+        if (val < cur.val){
+          if (!cur.left){ cur.left={val,left:null,right:null}; setNode(val,'visited'); setEdge(val,'used'); bumpB(); log(`insert   ${val}  as left child of ${cur.val}`, 'op-swap'); break; }
+          cur = cur.left;
+        } else {
+          if (!cur.right){ cur.right={val,left:null,right:null}; setNode(val,'visited'); setEdge(val,'used'); bumpB(); log(`insert   ${val}  as right child of ${cur.val}`, 'op-swap'); break; }
+          cur = cur.right;
+        }
+      }
+      await sleep(speedDelay()/1.5);
+    }
+    if (!running) return;
+    const target = parseInt(document.getElementById('p_target').value, 10);
+    log(`// searching for ${target}`, 'op-done');
+    let cur = liveRoot;
+    while (cur){
+      if (!running) return;
+      setNode(cur.val,'current');
+      log(`visit    ${cur.val}`, 'op-compare');
+      await sleep(speedDelay()); await waitIfPaused();
+      if (cur.val === target){ setNode(cur.val,'found'); log(`found    ${target} ✓`, 'op-done'); return; }
+      setNode(cur.val,'visited');
+      cur = target < cur.val ? cur.left : cur.right;
+    }
+    log(`not found — ${target} is not in the tree`, 'op-done');
+  }
+
+  return { params, init, run };
+})();
+
+/* ============================== LINEAR & POINTER PATTERNS ============================== */
+const LinearModule = (() => {
+  let arr = [], bars = [], markers = [];
+
+  function paramsFor(id){
+    if (id === 'twoPointers') return [{ id:'target', label:'Target Sum', type:'number', min:1, max:200, def:null }];
+    return [{ id:'k', label:'Window Size (k)', type:'range', min:2, max:6, def:3 }];
+  }
+
+  function initTwoPointers(){
+    const n = 12;
+    arr = Array.from({length:n}, () => 3 + Math.floor(Math.random()*40)).sort((a,b)=>a-b)
+      .map(v => Math.round(v * 1.9)); // scale for bar height
+    const built = buildBarsWithMarkers(arr.map(v => Math.min(100, v)));
+    bars = built.bars; markers = built.markers;
+    const targetInput = document.getElementById('p_target');
+    if (targetInput && !targetInput.dataset.touched){
+      const i = Math.floor(Math.random()*(n-3)), j = i + 2 + Math.floor(Math.random()*(n-i-2));
+      targetInput.value = arr[i] + arr[j];
+    }
+    setStatLabels('Comparisons','Pointer Moves');
+    setLegend([
+      {shape:'sw', color:'var(--text-dim)', text:'unvisited'},
+      {shape:'sw', color:'var(--compare)', text:'pointer'},
+      {shape:'sw', color:'var(--sorted)', text:'match found'},
+    ]);
+    sideCardLabel.textContent = 'Pointer Positions';
+    renderChips(sideChips, ['left → 0', 'right → ' + (n-1)]);
+    log('// sorted array generated for two-pointer scan');
+  }
+
+  function initSlidingWindow(){
+    const n = 12;
+    arr = Array.from({length:n}, () => 10 + Math.floor(Math.random()*70));
+    const built = buildBarsWithMarkers(arr);
+    bars = built.bars; markers = built.markers;
+    setStatLabels('Windows Checked','Current Max');
+    setLegend([
+      {shape:'sw', color:'var(--text-dim)', text:'unvisited'},
+      {shape:'sw', color:'var(--pivot)', text:'active window'},
+      {shape:'sw', color:'var(--compare)', text:'entering window'},
+      {shape:'sw', color:'var(--sorted)', text:'best window'},
+    ]);
+    sideCardLabel.textContent = 'Window Bounds';
+    renderChips(sideChips, []);
+    log('// array generated for sliding window scan');
+  }
+
+  function init(){
+    if (currentAlgo === 'twoPointers') initTwoPointers(); else initSlidingWindow();
+  }
+
+  async function runTwoPointers(){
+    const target = parseInt(document.getElementById('p_target').value, 10);
+    let left = 0, right = arr.length - 1;
+    while (left < right){
+      if (!running) return;
+      bars[left].className='bar compare'; bars[right].className='bar compare';
+      markers[left].textContent='L'; markers[right].textContent='R';
+      const sum = arr[left] + arr[right];
+      bumpA();
+      log(`compare  L(${left})=${arr[left]}  +  R(${right})=${arr[right]}  = ${sum}`, 'op-compare');
+      renderChips(sideChips, ['left → '+left, 'right → '+right, 'sum = '+sum]);
+      await sleep(speedDelay()); await waitIfPaused();
+      if (sum === target){
+        bars[left].className='bar sorted'; bars[right].className='bar sorted';
+        log(`found    pair (${arr[left]}, ${arr[right]}) = target ${target}`, 'op-done');
+        return;
+      }
+      bars[left].className='bar'; bars[right].className='bar';
+      if (sum < target){ left++; bumpB(); log('move     left pointer right (sum too small)'); }
+      else { right--; bumpB(); log('move     right pointer left (sum too large)'); }
+    }
+    log(`no pair found for target ${target}`, 'op-done');
+  }
+
+  async function runSlidingWindow(){
+    const k = parseInt(document.getElementById('p_k').value, 10);
+    const n = arr.length;
+    let windowSum = 0;
+    for (let i=0;i<k;i++) windowSum += arr[i];
+    let maxSum = windowSum, maxStart = 0;
+    for (let i=0;i<k;i++) bars[i].className='bar pivot';
+    log(`window   [0..${k-1}]  sum = ${windowSum}`, 'op-compare');
+    statValB.textContent = maxSum;
+    await sleep(speedDelay());
+
+    for (let start=1; start+k-1<n; start++){
+      if (!running) return;
+      const end = start+k-1;
+      bars[start-1].className = 'bar swap';
+      bars[end].className = 'bar compare';
+      await sleep(speedDelay()/1.5); await waitIfPaused();
+      windowSum = windowSum - arr[start-1] + arr[end];
+      bumpA();
+      for (let i=start;i<=end;i++) bars[i].className='bar pivot';
+      bars[start-1].className = 'bar';
+      log(`slide    window [${start}..${end}]  sum = ${windowSum}`, 'op-compare');
+      if (windowSum > maxSum){ maxSum = windowSum; maxStart = start; statValB.textContent = maxSum; }
+      renderChips(sideChips, ['window start → '+start, 'window end → '+end, 'sum = '+windowSum]);
+      await sleep(speedDelay());
+    }
+    for (let i=0;i<n;i++) bars[i].className='bar';
+    for (let i=maxStart;i<maxStart+k;i++) bars[i].className='bar sorted';
+    log(`best window starts at ${maxStart}, sum = ${maxSum}`, 'op-done');
+  }
+
+  async function run(){
+    if (currentAlgo === 'twoPointers') await runTwoPointers(); else await runSlidingWindow();
+  }
+
+  return { paramsFor, params: () => paramsFor(currentAlgo), init, run };
+})();
+
+/* ============================== ADVANCED PARADIGMS ============================== */
+const AdvancedModule = (() => {
+  let dpCells = [], boardCells = [], N = 5;
+
+  function paramsFor(id){
+    if (id === 'fibDP') return [{ id:'n', label:'n (index)', type:'range', min:5, max:15, def:10 }];
+    return [{ id:'n', label:'Board Size (N)', type:'range', min:4, max:8, def:5 }];
+  }
+
+  function initFib(){
+    const n = parseInt(document.getElementById('p_n').value, 10);
+    stage.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'dp-stage';
+    dpCells = [];
+    for (let i=0;i<=n;i++){
+      const col = document.createElement('div'); col.className='dp-cell';
+      const idx = document.createElement('div'); idx.className='dp-idx'; idx.textContent = 'F('+i+')';
+      const box = document.createElement('div'); box.className='dp-box'; box.textContent='';
+      col.appendChild(idx); col.appendChild(box);
+      wrap.appendChild(col);
+      dpCells.push(box);
+    }
+    stage.appendChild(wrap);
+    setStatLabels('Cells Computed','Lookups');
+    setLegend([
+      {shape:'sw', color:'var(--compare)', text:'referenced value'},
+      {shape:'sw', color:'var(--pivot)', text:'computing now'},
+      {shape:'sw', color:'var(--sorted)', text:'done'},
+    ]);
+    sideCardLabel.textContent = 'Recurrence';
+    renderChips(sideChips, ['F(i) = F(i-1) + F(i-2)']);
+    log('// dp table ready for n = ' + n);
+  }
+
+  function initNQueens(){
+    N = parseInt(document.getElementById('p_n').value, 10);
+    stage.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'board-stage';
+    grid.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+    grid.style.maxWidth = (N*56)+'px';
+    boardCells = [];
+    for (let r=0;r<N;r++){
+      const row = [];
+      for (let c=0;c<N;c++){
+        const cell = document.createElement('div');
+        cell.className = 'board-cell';
+        grid.appendChild(cell);
+        row.push(cell);
+      }
+      boardCells.push(row);
+    }
+    stage.appendChild(grid);
+    setStatLabels('Attempts','Backtracks');
+    setLegend([
+      {shape:'sw', color:'var(--compare)', text:'trying'},
+      {shape:'sw', color:'var(--swap)', text:'conflict'},
+      {shape:'sw', color:'var(--sorted)', text:'queen placed'},
+    ]);
+    sideCardLabel.textContent = 'Placement (by row)';
+    renderChips(sideChips, []);
+    log('// board ready for N = ' + N);
+  }
+
+  function init(){ if (currentAlgo === 'fibDP') initFib(); else initNQueens(); }
+
+  async function runFib(){
+    const n = parseInt(document.getElementById('p_n').value, 10);
+    const dp = [0, 1];
+    dpCells[0].textContent = '0'; dpCells[0].className='dp-box done'; bumpA();
+    if (n === 0) return;
+    dpCells[1].textContent = '1'; dpCells[1].className='dp-box done'; bumpA();
+    log('base     F(0)=0, F(1)=1', 'op-swap');
+    await sleep(speedDelay());
+    for (let i=2;i<=n;i++){
+      if (!running) return;
+      dpCells[i-1].classList.add('ref'); dpCells[i-2].classList.add('ref');
+      dpCells[i].classList.add('current');
+      log(`compute  F(${i}) = F(${i-1}) + F(${i-2}) = ${dp[i-1]} + ${dp[i-2]}`, 'op-compare');
+      bumpB(2);
+      await sleep(speedDelay()); await waitIfPaused();
+      dp[i] = dp[i-1] + dp[i-2];
+      dpCells[i].textContent = dp[i];
+      dpCells[i-1].className='dp-box done'; dpCells[i-2].className='dp-box done';
+      dpCells[i].className='dp-box done';
+      bumpA();
+      await sleep(speedDelay()/2);
+    }
+    log(`F(${n}) = ${dp[n]}`, 'op-done');
+  }
+
+  async function runNQueens(){
+    const positions = new Array(N).fill(-1);
+
+    function isSafe(row, col){
+      for (let r=0;r<row;r++){
+        const c = positions[r];
+        if (c === col || Math.abs(c-col) === Math.abs(r-row)) return false;
+      }
+      return true;
+    }
+
+    async function solve(row){
+      if (row === N) return true;
+      for (let col=0; col<N; col++){
+        if (!running) return true;
+        bumpA();
+        boardCells[row][col].classList.add('trying');
+        log(`try      queen at (row ${row}, col ${col})`, 'op-compare');
+        await sleep(speedDelay()); await waitIfPaused();
+        if (isSafe(row,col)){
+          positions[row] = col;
+          boardCells[row][col].className = 'board-cell queen';
+          boardCells[row][col].textContent = '♛';
+          renderChips(sideChips, positions.map((c,r)=> c>=0 ? `r${r}→c${c}` : null).filter(Boolean));
+          log(`place    queen at (row ${row}, col ${col})`, 'op-swap');
+          await sleep(speedDelay());
+          const solved = await solve(row+1);
+          if (solved) return true;
+          positions[row] = -1;
+          boardCells[row][col].className = 'board-cell';
+          boardCells[row][col].textContent = '';
+          bumpB();
+          log(`backtrack from (row ${row}, col ${col})`, 'op-swap');
+        } else {
+          boardCells[row][col].classList.add('conflict');
+          log(`conflict at (row ${row}, col ${col})`, 'op-compare');
+          await sleep(speedDelay()/1.5);
+          boardCells[row][col].className = 'board-cell';
+        }
+      }
+      return false;
+    }
+
+    const found = await solve(0);
+    log(found ? '// solution found ✓' : '// no solution exists', 'op-done');
+  }
+
+  async function run(){ if (currentAlgo === 'fibDP') await runFib(); else await runNQueens(); }
+
+  return { paramsFor, params: () => paramsFor(currentAlgo), init, run };
+})();
+
+/* ============================== MODULE ROUTER ============================== */
+function moduleFor(id){
+  if (['bubble','selection','insertion','merge','quick'].includes(id)) return Sorting;
+  if (['bfs','dfs'].includes(id)) return GraphModule;
+  if (id === 'bst') return BSTModule;
+  if (['twoPointers','slidingWindow'].includes(id)) return LinearModule;
+  return AdvancedModule;
+}
+
+/* ============================== PARAM RENDERING ============================== */
+function renderParams(id){
+  const mod = moduleFor(id);
+  const defs = mod.params ? mod.params() : [];
+  paramArea.innerHTML = '';
+  defs.forEach(def => {
+    const field = document.createElement('div');
+    field.className = 'field';
+    const label = document.createElement('label');
+    label.textContent = def.label + (def.type==='range' ? ` (${def.def})` : '');
+    field.appendChild(label);
+
+    if (def.type === 'node-select'){
+      const sel = document.createElement('select');
+      sel.id = 'p_' + def.id;
+      GraphModule.NODES.forEach(n => {
+        const opt = document.createElement('option'); opt.value = n.id; opt.textContent = n.id;
+        sel.appendChild(opt);
+      });
+      field.appendChild(sel);
+    } else if (def.type === 'range'){
+      const input = document.createElement('input');
+      input.type = 'range'; input.id = 'p_'+def.id; input.min = def.min; input.max = def.max; input.value = def.def;
+      input.addEventListener('input', () => { label.textContent = def.label + ` (${input.value})`; });
+      field.appendChild(input);
+    } else {
+      const input = document.createElement('input');
+      input.type = 'number'; input.id = 'p_'+def.id; input.min = def.min; input.max = def.max;
+      if (def.def !== null && def.def !== undefined) input.value = def.def;
+      input.addEventListener('input', () => { input.dataset.touched = '1'; });
+      field.appendChild(input);
+    }
+    paramArea.appendChild(field);
+  });
+}
+
+/* ============================== SELECT WIRING ============================== */
+function populateCategorySelect(){
+  categorySelect.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const opt = document.createElement('option'); opt.value = cat.id; opt.textContent = cat.label;
+    categorySelect.appendChild(opt);
+  });
+}
+function populateAlgoSelect(catId){
+  const cat = CATEGORIES.find(c => c.id === catId);
+  algoSelect.innerHTML = '';
+  cat.algos.forEach(a => {
+    const opt = document.createElement('option'); opt.value = a; opt.textContent = ALGO_LABEL[a];
+    algoSelect.appendChild(opt);
+  });
+}
+
+function onAlgoChanged(){
+  currentAlgo = algoSelect.value;
+  signalTag.textContent = 'SIGNAL: ' + ALGO_LABEL[currentAlgo].toUpperCase();
+  renderParams(currentAlgo);
+  resetStats();
+  clearLog();
+  moduleFor(currentAlgo).init();
+  updateComplexityNote(currentAlgo);
+  loadNote(currentAlgo);
+}
+
+categorySelect.addEventListener('change', () => {
+  populateAlgoSelect(categorySelect.value);
+  onAlgoChanged();
+});
+algoSelect.addEventListener('change', onAlgoChanged);
+
+speedRange.addEventListener('input', () => {
+  const v = parseInt(speedRange.value,10);
+  speedVal.textContent = v>66 ? 'Fast' : v>33 ? 'Medium' : 'Slow';
+});
+
+startBtn.addEventListener('click', async () => {
+  if (running) return;
+  running = true; paused = false;
+  startBtn.disabled = true; pauseBtn.disabled = false;
+  categorySelect.disabled = true; algoSelect.disabled = true;
+  Array.from(paramArea.querySelectorAll('input,select')).forEach(el => el.disabled = true);
+  clearLog();
+  log('// starting ' + ALGO_LABEL[currentAlgo]);
+  startTimer();
+  await moduleFor(currentAlgo).run();
+  stopTimer();
+  if (running) log('// run complete', 'op-done');
+  running = false;
+  startBtn.disabled = false; pauseBtn.disabled = true;
+  categorySelect.disabled = false; algoSelect.disabled = false;
+  Array.from(paramArea.querySelectorAll('input,select')).forEach(el => el.disabled = false);
+  pauseBtn.textContent = 'Pause';
+});
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+  log(paused ? '// paused' : '// resumed');
+});
+resetBtn.addEventListener('click', () => {
+  running = false;
+  startBtn.disabled = false; pauseBtn.disabled = true;
+  categorySelect.disabled = false; algoSelect.disabled = false;
+  Array.from(paramArea.querySelectorAll('input,select')).forEach(el => el.disabled = false);
+  onAlgoChanged();
+});
+
+/* ============================== INIT ============================== */
+populateCategorySelect();
+populateAlgoSelect(CATEGORIES[0].id);
+onAlgoChanged();
+</script>
 </body>
 </html>
