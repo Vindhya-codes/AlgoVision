@@ -1,0 +1,50 @@
+{
+  "bubble": {
+    "title": "Bubble Sort",
+    "description": "Repeatedly steps through the array, comparing adjacent pairs.\nSwaps them if they're in the wrong order.\nEach pass bubbles the largest remaining value to the end.\nSimple to write, but slow on large inputs.\nMainly used for teaching, not production sorting."
+  },
+  "selection": {
+    "title": "Selection Sort",
+    "description": "Splits the array into a sorted and unsorted region.\nEach pass finds the minimum in the unsorted region.\nThat minimum is swapped into place at the front.\nMakes far fewer swaps than bubble sort.\nStill O(n\u00b2) comparisons regardless of input order."
+  },
+  "insertion": {
+    "title": "Insertion Sort",
+    "description": "Builds the sorted array one element at a time.\nEach new element is shifted left until it's in place.\nVery fast on nearly-sorted or small inputs.\nWorks in-place and is stable.\nOften used as the base case inside faster hybrid sorts."
+  },
+  "merge": {
+    "title": "Merge Sort",
+    "description": "Splits the array in half recursively until pieces are size 1.\nMerges pairs back together in sorted order.\nGuarantees O(n log n) regardless of input order.\nNeeds extra memory to hold the merged pieces.\nStable and predictable, popular for linked lists."
+  },
+  "quick": {
+    "title": "Quick Sort",
+    "description": "Picks a pivot and partitions elements around it.\nSmaller values go left, larger values go right.\nRecurses on each side until sorted.\nVery fast in practice due to good cache behavior.\nWorst case degrades to O(n\u00b2) on unlucky pivots."
+  },
+  "bfs": {
+    "title": "Breadth-First Search",
+    "description": "Explores a graph level by level from a start node.\nUses a queue to visit the closest nodes first.\nGuarantees the shortest path in unweighted graphs.\nVisits every reachable node exactly once.\nCommon in shortest-path and network broadcast problems."
+  },
+  "dfs": {
+    "title": "Depth-First Search",
+    "description": "Explores a graph by diving as deep as possible first.\nUses a stack (or recursion) instead of a queue.\nBacktracks once it hits a dead end.\nUseful for cycle detection and topological sorting.\nUses less memory than BFS on wide graphs."
+  },
+  "bst": {
+    "title": "Binary Search Tree",
+    "description": "Keeps values ordered: left child smaller, right child larger.\nInsertion walks down comparing until it finds an empty slot.\nSearch follows the same comparison path.\nBalanced trees give O(log n) operations.\nAn unlucky insert order can degrade it toward a list."
+  },
+  "twoPointers": {
+    "title": "Two Pointers",
+    "description": "Uses two indices moving toward each other in a sorted array.\nCompares the pair's sum against a target value.\nMoves the low pointer up or the high pointer down.\nAvoids nested loops, so it runs in linear time.\nCommon for pair-sum, palindrome, and partition problems."
+  },
+  "slidingWindow": {
+    "title": "Sliding Window",
+    "description": "Tracks a fixed-size window of elements as it slides.\nUpdates the running sum by removing and adding one element.\nAvoids recomputing the whole sum each step.\nTurns an O(n\u00b7k) brute force into O(n).\nUseful for subarray, substring, and rate-limiting problems."
+  },
+  "fibDP": {
+    "title": "Dynamic Programming — Fibonacci",
+    "description": "Builds up a solution from small subproblems.\nStores each computed value so it's never recomputed.\nEach Fibonacci number reuses the two before it.\nTurns exponential recursion into linear time.\nThe core idea behind most dynamic programming."
+  },
+  "nQueens": {
+    "title": "Backtracking — N-Queens",
+    "description": "Places queens one row at a time on the board.\nChecks each column for column and diagonal conflicts.\nIf no safe column exists, it backtracks a row.\nExplores only promising placements, not all N^N options.\nA classic example of the backtracking paradigm."
+  }
+}
