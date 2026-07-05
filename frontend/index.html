@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AlgoVision - Code Visualizer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>AlgoVision</h1>
+    <p>Visualize Your Code & Data Structures</p>
+  </header>
+
+  <main>
+    <section id="controls">
+      <label for="codeInput">Enter Your Code:</label><br>
+      <textarea id="codeInput" placeholder="Write your code here..." rows="8" cols="60"></textarea><br>
+      
+      <label for="dsSelect">Choose Data Structure:</label>
+      <select id="dsSelect">
+        <option value="array">Array</option>
+        <option value="linkedlist">Linked List</option>
+        <option value="stack">Stack</option>
+        <option value="queue">Queue</option>
+        <option value="tree">Tree</option>
+        <option value="graph">Graph</option>
+      </select>
+      
+      <button id="visualizeBtn">Visualize</button>
+    </section>
+
+    <section id="visualization">
+      <!-- Visualization will appear here -->
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
