@@ -1,19 +1,12 @@
 {
-  "name": "backend",
+  "name": "algo-scope-description-cache",
   "version": "1.0.0",
-  "description": "",
+  "description": "Tiny Express server that caches short algorithm descriptions in memory for the ALGO // SCOPE visualizer.",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
-    "body-parser": "^2.3.0",
-    "cors": "^2.8.6",
-    "express": "^5.2.1"
+    "express": "^4.19.2"
   }
 }
